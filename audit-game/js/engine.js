@@ -270,7 +270,7 @@
         $("#next").onclick = res;
       });
     }
-    const head = (s, extra) => `<h3>${extra || "請回應稽核員"}</h3>${s.context ? `<div class="ctx">📌 ${esc(s.context)}</div>` : ""}${s.exhibit && s.mode !== "doc" ? exhibit(s.exhibit) : ""}`;
+    const head = (s, extra, ask) => `<h3>${extra || "請回應稽核員"}</h3><div class="askline"><b>🕵️ 稽核員 Allan：</b>${esc(ask || s.ask)}</div>${s.context ? `<div class="ctx">📌 ${esc(s.context)}</div>` : ""}${s.exhibit && s.mode !== "doc" ? exhibit(s.exhibit) : ""}`;
     const exhibit = (x) => `<div class="exhibit"><div class="t">📄 ${esc(x.title)}</div>${x.lines.map((l) => `<div class="l">${esc(l)}</div>`).join("")}</div>`;
     const foot = (submit) => `<div class="acts">${submit ? `<button class="btn" id="submit" disabled>${submit}</button>` : ""}<button class="btn ghost" id="askArale">💡 問阿拉蕾</button></div>`;
     const bindHint = (s) => ($("#askArale").onclick = () => { st.hints++; hint(s.hint); });
@@ -289,7 +289,7 @@
       return new Promise((res) => {
         const render = (q, deep) => {
           const opts = shuffle(q.options);
-          panel.innerHTML = head(s, deep ? "稽核員追問，請回應" : null) + `<div class="opts">${opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="k">${"ABCD"[i]}</span><span>${esc(o.text)}</span></button>`).join("")}</div>` + foot();
+          panel.innerHTML = head(s, deep ? "稽核員追問，請回應" : null, q.ask) + `<div class="opts">${opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="k">${"ABCD"[i]}</span><span>${esc(o.text)}</span></button>`).join("")}</div>` + foot();
           bindHint(s);
           $$(".opt", panel).forEach((b) => (b.onclick = async () => {
             const o = opts[+b.dataset.i]; b.classList.add("sel"); $$(".opt", panel).forEach((x) => (x.disabled = true));
@@ -330,7 +330,7 @@
         const draw = () => {
           $("#pool").innerHTML = ""; $$(".bucket .item", panel).forEach((e) => e.remove());
           items.forEach((it) => { const el = document.createElement("button"); el.className = "item" + (sel === it.i ? " sel" : ""); el.textContent = it.text; el.draggable = true; el.dataset.i = it.i;
-            el.onclick = (e) => { e.stopPropagation(); sel = sel === it.i ? null : it.i; draw(); };
+            el.onclick = (e) => { e.stopPropagation(); if (sel != null && sel !== it.i && place[it.i]) return put(sel, place[it.i]); sel = sel === it.i ? null : it.i; draw(); };
             el.ondragstart = (e) => { e.dataTransfer.setData("text/plain", it.i); sel = it.i; };
             (place[it.i] ? $(`.bucket[data-b="${CSS.escape(place[it.i])}"]`, panel) : $("#pool")).appendChild(el); });
           $$(".bucket", panel).forEach((b) => b.classList.toggle("target", sel != null));

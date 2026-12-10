@@ -38,9 +38,10 @@ const RANK = { ok: 0, ofi: 1, obs: 2, minor: 3, major: 4 };
         for (const it of s.items) if (it.correct === best) await page.click(`#panel .opt >> nth=${texts.indexOf(it.text)}`);
         await page.click("#submit");
       } else if (s.type === "match") {
-        for (const it of s.items) {
+        for (let k = 0; k < s.items.length; k++) {
+          const it = s.items[k];
           const b = best ? it.bucket : s.buckets.find((x) => x.id !== it.bucket).id;
-          await page.locator("#pool .item", { hasText: it.text }).first().click();
+          await page.click(`#pool .item[data-i="${k}"]`);
           await page.click(`.bucket[data-b="${b}"]`);
         }
         await page.click("#submit");
@@ -52,7 +53,7 @@ const RANK = { ok: 0, ofi: 1, obs: 2, minor: 3, major: 4 };
         await page.click("#submit");
       } else if (s.type === "scene") {
         for (let i = 0; i < s.spots.length; i++) {
-          await page.click(`.spot[data-i="${i}"]`, { force: true });
+          await page.dispatchEvent(`.spot[data-i="${i}"]`, "click");
           await page.click(`#look button[data-v="${(best ? s.spots[i].issue : !s.spots[i].issue) ? 1 : 0}"]`);
         }
         if (!shot) await page.screenshot({ path: `${OUT}/${id}_scene.png` });

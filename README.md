@@ -21,6 +21,10 @@ Copyright © 2026 Allan Lo. All rights reserved.
 | 課後測驗 10 題＋結業證書（附題目與解答） | `site/quiz.html` | 測驗與證明 |
 | 課程首頁 | `site/index.html`（根目錄 `index.html` 會自動導向） | 入口 |
 
+## 稽核模擬遊戲（audit-game/）
+
+互動式的現場稽核演練：學員是受稽方，Allan 是稽核員，阿拉蕾是 AI 小助理。13 個流程面（辦公室場景），涵蓋本文條款與附錄 A 全部 78 項控制措施；每個流程面結束當場判定（重大缺失／次要缺失／觀察項目／建議項目／無稽核發現）並產生結果報告。開啟 `audit-game/index.html` 即可，詳見 `audit-game/README.md`。
+
 ## 使用方式
 
 - **直接開啟**：用瀏覽器開啟 `site/index.html` 即可（不需伺服器，離線可用）。

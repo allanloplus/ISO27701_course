@@ -71,16 +71,22 @@
   // 現場巡檢場景：依物件類別自動擺位
   const KIND = { wall: ["poster", "whiteboard", "camera", "door"], floor: ["cabinet", "rack", "bin", "shredder", "safe", "box", "printer"] };
   function inspect(spots) {
-    const slots = { wall: [[70, 60], [330, 60], [590, 60], [850, 60], [1030, 60]], desk: [[150, 300], [330, 300], [510, 300], [690, 300], [870, 300], [1010, 300]], floor: [[40, 420], [270, 440], [500, 440], [730, 440], [960, 420], [1080, 440]] };
+    const slots = { wall: [[70, 50], [300, 50], [530, 50], [760, 50], [990, 50]], desk: [[150, 268], [330, 268], [510, 268], [690, 268], [870, 268], [1010, 268]], floor: [[50, 430], [270, 430], [490, 430], [710, 430], [930, 430], [1070, 430]] };
     const used = { wall: 0, desk: 0, floor: 0 };
-    let out = base("#e9eef8", "#c9b79a", D.desk(110, 400, 1010));
-    spots.forEach((sp, i) => {
+    const place = spots.map((sp) => {
       let k = KIND.wall.includes(sp.prop) ? "wall" : KIND.floor.includes(sp.prop) ? "floor" : "desk";
       if (used[k] >= slots[k].length) k = ["desk", "floor", "wall"].find((x) => used[x] < slots[x].length) || k;
-      const [x, y] = slots[k][used[k]++ % slots[k].length];
-      const s = k === "wall" ? 1.5 : k === "floor" ? 1.45 : 1.05;
-      const w = 100 * s;
-      out += `<g class="spot" data-i="${i}" tabindex="0" role="button" aria-label="${sp.label}"><g transform="translate(${x},${y}) scale(${s})">${PROP[sp.prop]()}</g><rect x="${x - 6}" y="${y - 6}" width="${w + 12}" height="${w + 12}" rx="12" class="hit"/><g class="mark" transform="translate(${x + w - 8},${y + 4})"><circle r="18"/><text y="7" text-anchor="middle">?</text></g><text x="${x + w / 2}" y="${y + w + 20}" text-anchor="middle" class="lbl">${sp.label}</text></g>`;
+      return [k, slots[k][used[k]++ % slots[k].length]];
+    });
+    // 沒用到的牆面補上窗戶與時鐘，畫面比較不空
+    let deco = "";
+    for (let j = used.wall; j < slots.wall.length; j++) deco += j % 2 ? D.clock(slots.wall[j][0] + 80, 120) : D.window(slots.wall[j][0], 50, 180, 130);
+    let out = base("#e9eef8", "#c9b79a", deco + D.desk(110, 368, 1010));
+    spots.forEach((sp, i) => {
+      const [k, [x, y]] = place[i];
+      const s = k === "wall" ? 1.4 : k === "floor" ? 1.2 : 1;
+      const w = 100 * s, ly = k === "desk" ? y - 12 : y + w + 22;
+      out += `<g class="spot" data-i="${i}" tabindex="0" role="button" aria-label="${sp.label}"><g transform="translate(${x},${y}) scale(${s})">${PROP[sp.prop]()}</g><rect x="${x - 6}" y="${y - 6}" width="${w + 12}" height="${w + 12}" rx="12" class="hit"/><g class="mark" transform="translate(${x + w - 4},${y + (k === "desk" ? 22 : 6)})"><circle r="18"/><text y="7" text-anchor="middle">?</text></g><text x="${x + w / 2}" y="${ly}" text-anchor="middle" class="lbl">${sp.label}</text></g>`;
     });
     return `<svg class="room inspect" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid meet">${out}</svg>`;
   }

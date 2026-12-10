@@ -42,9 +42,10 @@ CUSTOMER_README = """# ISO/IEC 27701:2025 隱私資訊管理系統（PIMS）線�
 - 線上文字教材：`site/text.html`
 - 互動影音教材：`site/video.html`
 - 課後測驗與結業證書：`site/quiz.html`（題目在 `site/assets/quiz-data.js`）
+- 稽核模擬遊戲：`audit-game/index.html`（13 個流程面的現場稽核演練，當場判定並產生結果報告）
 
 ## 授權說明
-本教材經授權供上述公司{note}。授權資訊記載於 `site/assets/license.js`，請勿修改或移除；
+本教材經授權供上述公司{note}。授權資訊記載於 `site/assets/license.js` 與 `audit-game/js/license.js`，請勿修改或移除；
 未經授權，請勿轉載、複製或對外公開。授權續約或擴充請洽 Allan Lo顧問（http://www.123hi.org）。
 
 本課程依 ISO/IEC 27701:2025 編製，標準條文以精要改寫方式呈現，條文解釋以 ISO/IEC 英文原文為唯一依據；
@@ -91,6 +92,9 @@ def main():
         shutil.copytree(os.path.join(ROOT, "site"), os.path.join(dst, "site"),
                         ignore=shutil.ignore_patterns("*.part", ".DS_Store"))
         shutil.copy2(os.path.join(ROOT, "index.html"), dst)
+        # 稽核模擬遊戲（不含內容撰寫規格與開發工具）
+        shutil.copytree(os.path.join(ROOT, "audit-game"), os.path.join(dst, "audit-game"),
+                        ignore=shutil.ignore_patterns("*.part", ".DS_Store", "tools", "CONTENT_SPEC.md", "README.md"))
         if a.pptx:
             shutil.copytree(os.path.join(ROOT, "slides"), os.path.join(dst, "slides"))
         if a.source:
@@ -98,9 +102,10 @@ def main():
             os.makedirs(os.path.join(dst, "tools"))
             shutil.copy2(os.path.join(ROOT, "tools", "build.py"), os.path.join(dst, "tools"))
 
-        with open(os.path.join(dst, "site", "assets", "license.js"), "w", encoding="utf-8") as f:
-            f.write("/* 授權資訊：請勿修改或移除。授權續約請洽 Allan Lo顧問（http://www.123hi.org） */\n")
-            f.write("window.COURSE_LICENSE = " + json.dumps(lic, ensure_ascii=False, indent=1) + ";\n")
+        for lic_js in (os.path.join(dst, "site", "assets", "license.js"), os.path.join(dst, "audit-game", "js", "license.js")):
+            with open(lic_js, "w", encoding="utf-8") as f:
+                f.write("/* 授權資訊：請勿修改或移除。授權續約請洽 Allan Lo顧問（http://www.123hi.org） */\n")
+                f.write("window.COURSE_LICENSE = " + json.dumps(lic, ensure_ascii=False, indent=1) + ";\n")
         period = f"{lic['start']} ～ {lic['end']}" if lic["end"] else f"{lic['start']} 起"
         with open(os.path.join(dst, "README_授權版.md"), "w", encoding="utf-8") as f:
             f.write(CUSTOMER_README.format(company=lic["company"], dept=("　" + lic["dept"]) if lic["dept"] else "",

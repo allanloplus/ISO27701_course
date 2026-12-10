@@ -190,3 +190,4 @@ button{font:inherit;cursor:pointer}
   .chip{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   @page{size:A4;margin:12mm}
 }
+.askline{border-left:5px solid var(--accent);background:var(--surface2);border-radius:8px;padding:8px 12px;margin:0 0 10px}
