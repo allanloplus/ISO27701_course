@@ -40,12 +40,18 @@
   const vkey = (who, text) => { let h = 2166136261; const s = who + "|" + text; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
   const audio = new Audio();
   function speak(who, text) {
-    audio.pause();
+    audio.pause(); audio.onended = null;
     const f = VOICE[vkey(who, text)];
     if (!S.sound || !f) return;
     audio.src = "assets/voice/" + f;
     audio.preservesPitch = false; audio.playbackRate = who === "allan" ? AUD().rate : 1;  // who=allan 代表稽核員的台詞
     audio.play().catch(() => {});
+  }
+  // 等目前這句講完再接著講（用於稽核員回應之後的顧問講評）
+  function speakAfter(who, text) {
+    if (!S.sound || !VOICE[vkey(who, text)]) return;
+    if (audio.paused || audio.ended) return speak(who, text);
+    audio.onended = () => speak(who, text);
   }
   function setSound() { $("#navSnd").textContent = S.sound ? "🔊" : "🔇"; if (!S.sound) audio.pause(); }
 
@@ -288,6 +294,8 @@
       return new Promise((res) => {
         face("arale", REACT[grade][1]); $("#hintb").hidden = true;
         say("allan", REACT[grade][0], reply || GENERIC[grade]);
+        if (pendingCoach) speakAfter("coach", pendingCoach);
+        pendingCoach = null;
         const d = document.createElement("div"); d.className = "feedback " + grade;
         d.innerHTML = `<p>${chip(grade)}　<b>稽核員 ${esc(AUD().name)}：</b>${esc(reply || GENERIC[grade])}</p>${detail || ""}<div class="acts"><button class="btn" id="next">繼續 ▶</button></div>`;
         panel.appendChild(d); $$("button.opt,.item,.orow button,#submit,#askArale", panel).forEach((b) => b !== $("#next") && (b.disabled = true));
@@ -295,7 +303,8 @@
         $("#next").onclick = res;
       });
     }
-    const coach = (fix) => `<div class="coach"><img src="assets/img/allan_point.webp" alt=""><div><b>顧問 Allan 講評：</b>${esc(fix)}</div></div>`;
+    let pendingCoach = null;
+    const coach = (fix) => (pendingCoach = fix, `<div class="coach"><img src="assets/img/allan_point.webp" alt=""><div><b>顧問 Allan 講評：</b>${esc(fix)}</div></div>`);
     const head = (s, extra, ask) => `<h3>${extra || "請回應稽核員"}</h3><div class="askline"><b>🕵️ 稽核員 ${esc(AUD().name)}：</b>${esc(ask || s.ask)}</div>${s.context ? `<div class="ctx">📌 ${esc(s.context)}</div>` : ""}${s.exhibit && s.mode !== "doc" ? exhibit(s.exhibit) : ""}`;
     const exhibit = (x) => `<div class="exhibit"><div class="t">📄 ${esc(x.title)}</div>${x.lines.map((l) => `<div class="l">${esc(l)}</div>`).join("")}</div>`;
     const foot = (submit) => `<div class="acts">${submit ? `<button class="btn" id="submit" disabled>${submit}</button>` : ""}<button class="btn ghost" id="askArale">💡 問阿拉蕾</button></div>`;
@@ -441,13 +450,14 @@
   function showResult(p, r) {
     const v = r.verdict;
     const line = { ok: "漂亮！這個流程面沒有任何稽核發現。", ofi: "符合要求，稽核員另外給了改善建議。", obs: "沒有不符合，但有觀察項目要留意。", minor: "有次要缺失，需要提出矯正措施。", major: "出現重大缺失，這個流程面需要矯正後複查。" }[v];
+    const adv = { ok: "證據都到位，維持下去。記得把這次準備的資料留存，下次稽核照樣拿得出來。", ofi: "建議項目不用急著全做，評估效益後挑重要的排進改善計畫。", obs: "觀察項目先處理，補上紀錄和證據，別讓它在下次稽核變成缺失。", minor: "次要缺失要做根因分析，不要只改表面。看下面報告的矯正方向，一項一項補起來。", major: "先別慌。重大缺失代表制度有洞，照報告逐項找根本原因、訂矯正計畫，補好再來複查。" }[v];
     const ar = { ok: ["excited", "太強了吧！全部過關，稽核員都挑不出毛病！"], ofi: ["thumb", "過關！建議項目記下來，下次就更完美了。"], obs: ["think", "還行還行，觀察項目要趕快補強，不然下次會變缺失喔。"], minor: ["surprised", "哎呀，被開缺失了。沒關係，照矯正方向補起來就好！"], major: ["sad", "嗚…重大缺失。先看報告找出根本原因，再挑戰一次吧！"] }[v];
     view.innerHTML = `<div class="card verdict"><div class="muted">${p.id} ${esc(p.name)}｜流程面稽核結果</div><div class="stamp" style="color:${G[v].color}">${G[v].label}</div><p style="margin:.6em 0 .2em;font-weight:700">${line}</p>
       <p class="muted" style="margin:0"><img src="assets/img/arale_${ar[0]}.webp" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:top;vertical-align:middle;border:2px solid var(--cyan)"> 阿拉蕾：${ar[1]}</p>
-      <p class="muted" style="margin:.4em 0 0"><img src="assets/img/allan_smile.webp" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:top;vertical-align:middle;border:2px solid var(--accent)"> 顧問 Allan：${{ ok: "證據都到位，維持下去。記得把這次準備的資料留存，下次稽核照樣拿得出來。", ofi: "建議項目不用急著全做，評估效益後挑重要的排進改善計畫。", obs: "觀察項目先處理，補上紀錄和證據，別讓它在下次稽核變成缺失。", minor: "次要缺失要做根因分析，不要只改表面。看下面報告的矯正方向，一項一項補起來。", major: "先別慌。重大缺失代表制度有洞，照報告逐項找根本原因、訂矯正計畫，補好再來複查。" }[v]}</p>
+      <p class="muted" style="margin:.4em 0 0"><img src="assets/img/allan_smile.webp" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:top;vertical-align:middle;border:2px solid var(--accent)"> 顧問 Allan：${adv}</p>
       <div class="acts" style="justify-content:center"><button class="btn" id="toMap">🗺️ 回稽核地圖</button><button class="btn ghost" id="again">↺ 重新稽核此流程</button><button class="btn ghost" id="pr">🖨 列印／存 PDF</button><button class="btn ghost" id="dl">⬇ 下載報告</button></div></div>` + reportHTML(p, r);
     window.scrollTo({ top: 0 });
-    speak("arale", ar[1]);
+    speak("arale", ar[1]); speakAfter("coach", adv);
     $("#toMap").onclick = () => showMap(); $("#again").onclick = () => play(p);
     $("#pr").onclick = () => printReport(reportHTML(p, r)); $("#dl").onclick = () => downloadReport(reportHTML(p, r), `稽核結果報告_${p.id}_${p.name}`);
   }

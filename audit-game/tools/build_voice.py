@@ -33,7 +33,7 @@ async def main():
         if os.path.exists(path) and os.path.getsize(path) > 1000:
             return
         async with sem:
-            v = VOICES[l["who"]]
+            v = VOICES["allan" if l["who"] == "coach" else l["who"]]  # coach＝顧問 Allan，用 Allan 原聲
             for attempt in range(12):
                 try:
                     await edge_tts.Communicate(say(l["text"]), v["voice"], rate=v["rate"], pitch=v["pitch"], proxy=proxy).save(path + ".part")
