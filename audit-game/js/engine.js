@@ -395,14 +395,20 @@
     function doMatch(s) {
       return new Promise((res) => {
         const items = shuffle(s.items.map((it, i) => Object.assign({ i }, it))); const place = {}; let sel = null;
-        panel.innerHTML = head(s, "拖拉配對：把項目拖到正確的分類（或點選項目再點分類）") + `<div class="pool" id="pool"></div><div class="buckets">${s.buckets.map((b) => `<div class="bucket" data-b="${esc(b.id)}"><h4>${esc(b.label)}</h4></div>`).join("")}</div>` + foot("送出配對");
+        panel.innerHTML = head(s, "配對：點一下項目，再選它屬於哪一類（電腦也可以直接拖拉）") + `<div class="pool" id="pool"></div><div class="buckets">${s.buckets.map((b) => `<div class="bucket" data-b="${esc(b.id)}"><h4>${esc(b.label)}</h4></div>`).join("")}</div>` + foot("送出配對");
         bindHint(s);
         const draw = () => {
           $("#pool").innerHTML = ""; $$(".bucket .item", panel).forEach((e) => e.remove());
           items.forEach((it) => { const el = document.createElement("button"); el.className = "item" + (sel === it.i ? " sel" : ""); el.textContent = it.text; el.draggable = true; el.dataset.i = it.i;
             el.onclick = (e) => { e.stopPropagation(); if (sel != null && sel !== it.i && place[it.i]) return put(sel, place[it.i]); sel = sel === it.i ? null : it.i; draw(); };
             el.ondragstart = (e) => { e.dataTransfer.setData("text/plain", it.i); sel = it.i; };
-            (place[it.i] ? $(`.bucket[data-b="${CSS.escape(place[it.i])}"]`, panel) : $("#pool")).appendChild(el); });
+            (place[it.i] ? $(`.bucket[data-b="${CSS.escape(place[it.i])}"]`, panel) : $("#pool")).appendChild(el);
+            if (sel === it.i) {  // 分類按鈕直接出現在被點選的項目下方（手機不必捲動去找分類框）
+              const row = document.createElement("div"); row.className = "pickrow"; row.onclick = (e) => e.stopPropagation();
+              row.innerHTML = `<span>放到：</span>` + s.buckets.map((b) => `<button class="pickb${place[it.i] === b.id ? " cur" : ""}" data-b="${esc(b.id)}">${esc(b.label)}</button>`).join("") + (place[it.i] ? `<button class="pickb back" data-b="">↩ 放回</button>` : "");
+              $$("button", row).forEach((b) => (b.onclick = (e) => { e.stopPropagation(); put(it.i, b.dataset.b || null); }));
+              el.after(row); setTimeout(() => row.scrollIntoView({ block: "nearest", behavior: "smooth" }), 0);
+            } });
           $$(".bucket", panel).forEach((b) => b.classList.toggle("target", sel != null));
           $("#submit").disabled = Object.keys(place).length < items.length;
         };
@@ -415,6 +421,7 @@
         draw();
         $("#submit").onclick = async () => {
           const wrong = [], wrefs = [], lab = Object.fromEntries(s.buckets.map((b) => [b.id, b.label]));
+          sel = null; $$(".pickrow", panel).forEach((e) => e.remove()); $$(".item.sel", panel).forEach((e) => e.classList.remove("sel"));
           $$(".bucket .item", panel).forEach((el) => { const it = items.find((x) => x.i === +el.dataset.i), ok = place[it.i] === it.bucket; el.classList.add(ok ? "right" : "wrong"); el.draggable = false;
             el.insertAdjacentHTML("beforeend", `<small>${ok ? "✔" : "✘ 應為「" + esc(lab[it.bucket]) + "」"}：${esc(it.why)}</small>`); if (!ok) { wrong.push(it.text); if (it.ref) wrefs.push(it.ref); } });
           const g = countResult(s, wrong, wrefs);
