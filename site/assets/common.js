@@ -41,6 +41,9 @@
     return w;
   }
 
+  // 嵌入模式（例如放在 Google 協作平台的框架裡）：瀏覽器可能擋住列印與下載
+  const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+
   function topbar(active) {
     const links = [
       ["index.html", "課程首頁", "home"],
@@ -58,6 +61,11 @@
       el.querySelector(".logo").after(b);
     }
     document.body.prepend(el);
+    if (inFrame) {
+      const d = document.createElement("div"); d.className = "embedbar";
+      d.innerHTML = '嵌入模式：列印、下載若沒有反應，請 <a target="_blank" rel="noopener" href="' + esc(location.href.split("#")[0]) + '">↗ 在新視窗開啟本頁</a>';
+      document.body.prepend(d);
+    }
     if (LIC) {
       const warns = licenseWarnings();
       if (warns.length) {
@@ -77,5 +85,5 @@
     document.body.appendChild(f);
   }
 
-  window.Course = { store, loadChapter, esc, fmt, topbar, license: LIC, licenseText };
+  window.Course = { store, loadChapter, esc, fmt, topbar, license: LIC, licenseText, inFrame };
 })();

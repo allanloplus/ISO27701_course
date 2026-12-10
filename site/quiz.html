@@ -75,6 +75,7 @@ canvas.prev{width:100%;height:auto;border-radius:10px;border:1px solid var(--lin
       <button class="btn ghost" id="dlAns" type="button">⬇ 下載測驗題目與解答（PNG）</button>
       <button class="btn ghost" id="print" type="button">🖨 列印／另存 PDF（證書＋解答）</button>
     </div>
+    <div class="embedtip" id="embedTip" hidden>📌 目前是嵌入模式（例如 Google 協作平台）。如果按了下載或列印沒有反應：<br>① 按 <a id="openTop" target="_blank" rel="noopener" href="#">↗ 在新視窗開啟我的證書</a>，再下載或列印；或<br>② 直接在下方的證書圖片上按右鍵（手機長按）→「另存圖片」。<div id="embedImgs" style="margin-top:10px"></div></div>
     <h3>測驗題目與解答</h3>
     <canvas id="cv2" class="prev" width="2000" height="2800"></canvas>
   </section>
@@ -237,14 +238,39 @@ $("mkCert").onclick = async ()=>{
   store.set("certInfo", info);
   try { await document.fonts.ready; } catch(e){}
   await Promise.all([allan, arale, sig].map(im => im.complete ? 0 : new Promise(r=>{im.onload=im.onerror=r;})));
+  showCert(info);
+};
+// 產生並顯示證書（也用於「在新視窗開啟我的證書」帶過來的資料）
+function showCert(info){
   drawCert(info); drawAnswers(info);
   $("cert").hidden = false; $("cert").scrollIntoView({behavior:"smooth"});
+  if (Course.inFrame) {
+    const data = btoa(unescape(encodeURIComponent(JSON.stringify({ info, picks, score, t: passedAt.getTime() }))));
+    $("embedTip").hidden = false; $("openTop").href = location.href.split("#")[0] + "#c=" + data;
+    // 手機長按無法另存 canvas，另外放一份圖片版
+    $("embedImgs").innerHTML = `<img class="prev" alt="結業證書" src="${$("cv").toDataURL("image/png")}"><img class="prev" alt="測驗題目與解答" src="${$("cv2").toDataURL("image/png")}" style="margin-top:10px">`;
+  }
   const base = `ISO27701_${info.name}`;
   $("dlCert").onclick = ()=>download($("cv"), base + "_結業證書.png");
   $("dlAns").onclick = ()=>download($("cv2"), base + "_測驗解答.png");
   $("print").onclick = ()=>{ $("printArea").innerHTML = `<img src="${$("cv").toDataURL()}"><img src="${$("cv2").toDataURL()}">`; setTimeout(()=>window.print(), 200); };
 };
 build();
+// 從嵌入頁「在新視窗開啟我的證書」帶過來：直接重現證書，不必重考
+(async () => {
+  try {
+    const m = /^#c=(.+)$/.exec(location.hash); if (!m) return;
+    const d = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+    picks = d.picks; score = d.score; passedAt = new Date(d.t);
+    if (!(score >= Q.pass) || !d.info || !d.info.name) return;
+    history.replaceState(null, "", location.href.split("#")[0]);
+    try { await document.fonts.ready; } catch(e){}
+    await Promise.all([allan, arale, sig].map(im => im.complete ? 0 : new Promise(r=>{im.onload=im.onerror=r;})));
+    $("quiz").hidden = true; $("result").hidden = false;
+    $("result").innerHTML = `<div class="score pass">${score} 分</div><p><b>已帶入你的測驗結果。</b>可以在這個視窗下載或列印證書。</p>`;
+    showCert(d.info);
+  } catch (e) {}
+})();
 </script>
 <div id="unzip-hint" style="display:none;margin:40px auto;max-width:720px;padding:24px 28px;border:3px solid #c8323c;border-radius:14px;background:#fff4f4;color:#1b2430;font:18px/1.8 'Microsoft JhengHei','PingFang TC',sans-serif">
   <b style="font-size:22px;color:#c8323c">⚠ 請先將壓縮檔「全部解壓縮」再開啟</b><br>
