@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISO 27701 稽核模擬遊戲</title>
+<meta name="description" content="ISO/IEC 27701:2025 現場稽核模擬：你是受稽方，Allan 是稽核員，阿拉蕾是 AI 小助理。13 個流程面，當場判定稽核結果並產生報告。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231e2761'/><path d='M18 34l10 10 18-22' fill='none' stroke='%23f2a541' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#" id="home"><b>ISO/IEC 27701</b> 稽核模擬遊戲</a>
+  <span class="lic-badge" id="licBadge" hidden></span>
+  <nav>
+    <button id="navMap">🗺️ 稽核地圖</button>
+    <button id="navCov">📋 涵蓋矩陣</button>
+    <button id="navAll">📑 總結報告</button>
+    <button id="navSnd" title="語音開關">🔊</button>
+  </nav>
+</header>
+<main id="view"></main>
+<footer class="credit" id="credit"></footer>
+<div id="printArea"></div>
+<div id="unzip-hint" style="display:none;margin:40px auto;max-width:720px;padding:24px 28px;border:3px solid #c8323c;border-radius:14px;background:#fff4f4;color:#1b2430;font:18px/1.8 'Microsoft JhengHei','PingFang TC',sans-serif">
+  <b style="font-size:22px;color:#c8323c">⚠ 請先將壓縮檔「全部解壓縮」再開啟</b><br>
+  目前網頁是直接從 zip 壓縮檔中開啟，樣式、圖片與程式檔沒有一起解出來，所以無法正常顯示。<br>
+  請在 zip 檔上按右鍵 →「<b>全部解壓縮…</b>」，再到解壓縮後的資料夾中開啟 <b>index.html</b>。
+</div>
+<script src="js/license.js"></script>
+<script src="js/data/core.js"></script>
+<script src="js/data/p01.js"></script>
+<script src="js/data/p02.js"></script>
+<script src="js/data/p03.js"></script>
+<script src="js/data/p04.js"></script>
+<script src="js/data/p05.js"></script>
+<script src="js/data/p06.js"></script>
+<script src="js/data/p07.js"></script>
+<script src="js/data/p08.js"></script>
+<script src="js/data/p09.js"></script>
+<script src="js/data/p10.js"></script>
+<script src="js/data/p11.js"></script>
+<script src="js/data/p12.js"></script>
+<script src="js/data/p13.js"></script>
+<script src="js/data/voice.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/engine.js"></script>
+<script>if (!window.Game) { var h = document.getElementById('unzip-hint'); h.style.display = 'block'; document.body.insertBefore(h, document.body.firstChild); }</script>
+</body>
+</html>
