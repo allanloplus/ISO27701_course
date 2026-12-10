@@ -38,7 +38,7 @@ button{font:inherit;cursor:pointer}
 .title h1{font-size:clamp(26px,4.2vw,42px);line-height:1.25;margin:.1em 0 .3em}
 .title h1 span{color:var(--blue)}
 .cast{display:flex;gap:12px;justify-content:center;align-items:flex-end;flex-wrap:wrap}
-.cast figure{margin:0;text-align:center;font-weight:700;font-size:14px}
+.cast figure{margin:0;text-align:center;font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .cast img{width:min(28vw,150px);aspect-ratio:1;object-fit:cover;object-position:top;border-radius:20px;background:#fff;border:4px solid var(--blue)}
 .cast .arale img{border-color:var(--cyan)}
 .cast .you{width:min(28vw,150px);aspect-ratio:1;border-radius:20px;border:4px dashed var(--accent);display:grid;place-items:center;font-size:54px;background:var(--surface)}
