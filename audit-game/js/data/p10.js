@@ -57,8 +57,8 @@ AUDIT.processes.push({
       items: [
         { text: "官網上已發布的隱私權聲明", bucket: "pub", why: "已核准對外發布，屬公開資訊。" },
         { text: "會議室預約表與辦公室座位配置圖（不含個資）", bucket: "int", why: "不含個資的內部營運資訊，屬內部使用。" },
-        { text: "星禾購會員的姓名、手機、地址與訂單紀錄", bucket: "conf", why: "一般 PII，依分級標準屬機密。" },
-        { text: "星禾雲 CRM 客戶上傳的會員名單（姓名、Email）", bucket: "conf", why: "代客戶處理的 PII 同樣是 PII，依分級標準屬機密，不能因為「不是我們的會員」就降級。" },
+        { text: "艾倫購會員的姓名、手機、地址與訂單紀錄", bucket: "conf", why: "一般 PII，依分級標準屬機密。" },
+        { text: "艾倫雲 CRM 客戶上傳的會員名單（姓名、Email）", bucket: "conf", why: "代客戶處理的 PII 同樣是 PII，依分級標準屬機密，不能因為「不是我們的會員」就降級。" },
         { text: "中獎會員為扣繳申報提供的身分證字號與影本", bucket: "top", why: "身分證字號屬高風險 PII，依分級標準為極機密。" },
         { text: "員工年度健康檢查報告", bucket: "top", why: "健康檢查資料屬特種個資，依分級標準為極機密。" },
         { text: "已上架的雙 11 活動宣傳文案", bucket: "pub", why: "已核准對外發布之行銷素材，屬公開。" }
