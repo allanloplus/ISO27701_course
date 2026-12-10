@@ -72,7 +72,7 @@ python3 tools/make_license_package.py --company "○○股份有限公司" --dep
 ```
 
 會在 `dist/` 產生 `ISO27701_PIMS_授權版_○○股份有限公司_L-2026-001.zip`（原始專案不會被修改，`dist/` 不會上傳 GitHub），內含：
-- 完整網站（文字教材、互動影音與語音、課後測驗），`license.js` 已寫入該客戶的授權資訊
+- 完整網站（文字教材、互動影音與語音、課後測驗）與稽核模擬遊戲（`audit-game/`），兩者的 `license.js` 都已寫入該客戶的授權資訊
 - 給客戶的 `README_授權版.md`（架設方式與授權說明）
 - **不含** ISO 標準原文 PDF、講師簡報（要附上請加 `--pptx`）與內容原始檔（要附上請加 `--source`）
 

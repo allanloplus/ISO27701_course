@@ -1,5 +1,3 @@
 node_modules/
 *.part
 dist/
-# 暫時：語音產生完成後移除這一行，再一次提交
-audit-game/assets/voice/
