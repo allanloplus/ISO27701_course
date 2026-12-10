@@ -15,6 +15,18 @@
   let S = { player: {}, results: {}, sound: true, at: "meeting" };
   try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  // 嵌入模式（例如放在 Google 協作平台的框架裡）：瀏覽器可能擋住列印、下載與確認視窗
+  const INFRAME = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+  const b64 = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+  const stateURL = (view) => location.href.split("#")[0] + "#s=" + b64(S) + (view ? "&v=" + view : "");
+  // 從「在新視窗開啟」帶過來的進度（網址 #s=...&v=...）
+  let bootView = null;
+  try {
+    const m = /^#s=([^&]+)(?:&v=(\w+))?/.exec(location.hash);
+    if (m) { S = Object.assign(S, JSON.parse(decodeURIComponent(escape(atob(m[1]))))); bootView = m[2] || "map"; save(); history.replaceState(null, "", location.href.split("#")[0]); }
+  } catch (e) {}
+  const embedTip = (view) => INFRAME ? `<div class="embedtip">📌 目前是嵌入模式（例如 Google 協作平台）。如果按了列印或下載沒有反應，請按 <a href="#" class="openTop" data-v="${view}">↗ 在新視窗開啟這份報告</a>，再列印或下載。</div>` : "";
+  document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest("a.openTop"); if (a) { a.href = stateURL(a.dataset.v); a.target = "_blank"; a.rel = "noopener"; } }, true);
 
   // 受稽人員（玩家）與三位稽核員
   const CHARS = { fa: { name: "阿發", tag: "資安／IT 工程師（男）" }, hua: { name: "阿花", tag: "資安／IT 工程師（女）" } };
@@ -146,6 +158,7 @@
     return `本教材經授權供「${LIC.company + (LIC.dept ? " " + LIC.dept : "")}」${LIC.note || "內部教育訓練使用"}${LIC.no ? `（授權編號 ${LIC.no}${period}）` : ""}。未經授權，請勿轉載、複製或對外公開。`;
   }
   function chrome() {
+    if (INFRAME) { const d = document.createElement("div"); d.className = "embedbar"; d.innerHTML = '嵌入模式：列印、下載若沒有反應，請 <a href="#" class="openTop" data-v="map">↗ 在新視窗開啟（保留目前進度）</a>'; document.body.prepend(d); }
     $("#credit").innerHTML = (LIC ? `<div style="font-weight:700;color:var(--ink)">${esc(licenseText())}</div>` : "") + `教材規劃製作：Allan Lo顧問（<a href="http://www.123hi.org" target="_blank" rel="noopener">http://www.123hi.org</a>）｜2026年12月<br>Copyright © 2026 Allan Lo. All rights reserved.`;
     if (!LIC) return;
     const b = $("#licBadge"); b.hidden = false; b.textContent = "授權：" + LIC.company; b.title = licenseText();
@@ -197,7 +210,12 @@
     const pick = (sel, set) => $$(sel + " .pcard").forEach((b) => (b.onclick = () => { set(b.dataset.k); save(); $$(sel + " .pcard").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); }));
     pick("#pickChar", (k) => (S.player.char = k)); pick("#pickAud", (k) => (S.auditor = k));
     $("#go").onclick = () => { S.player.name = $("#pn").value.trim(); S.player.org = $("#po").value.trim(); save(); showMap(); };
-    if (any) $("#reset").onclick = () => { if (confirm("確定清除所有稽核紀錄？")) { S.results = {}; S.at = "meeting"; save(); showTitle(); } };
+    if (any) $("#reset").onclick = (e) => {  // 兩段式確認（不使用瀏覽器確認視窗，嵌入時也能用）
+      const b = e.currentTarget;
+      if (b.dataset.sure) { S.results = {}; S.at = "meeting"; save(); return showTitle(); }
+      b.dataset.sure = "1"; b.textContent = "⚠ 再按一次，確定清除所有紀錄"; b.style.background = "var(--major)"; b.style.color = "#fff";
+      setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = "重新開始（清除紀錄）"; b.style.background = ""; b.style.color = ""; } }, 5000);
+    };
   }
 
   // ---------- 稽核地圖 ----------
@@ -457,7 +475,7 @@
     view.innerHTML = `<div class="card verdict"><div class="muted">${p.id} ${esc(p.name)}｜流程面稽核結果</div><div class="stamp" style="color:${G[v].color}">${G[v].label}</div><p style="margin:.6em 0 .2em;font-weight:700">${line}</p>
       <p class="muted" style="margin:0"><img src="assets/img/arale_${ar[0]}.webp" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:top;vertical-align:middle;border:2px solid var(--cyan)"> 阿拉蕾：${ar[1]}</p>
       <p class="muted" style="margin:.4em 0 0"><img src="assets/img/allan_smile.webp" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:top;vertical-align:middle;border:2px solid var(--accent)"> 顧問 Allan：${adv}</p>
-      <div class="acts" style="justify-content:center"><button class="btn" id="toMap">🗺️ 回稽核地圖</button><button class="btn ghost" id="again">↺ 重新稽核此流程</button><button class="btn ghost" id="pr">🖨 列印／存 PDF</button><button class="btn ghost" id="dl">⬇ 下載報告</button></div></div>` + reportHTML(p, r);
+      <div class="acts" style="justify-content:center"><button class="btn" id="toMap">🗺️ 回稽核地圖</button><button class="btn ghost" id="again">↺ 重新稽核此流程</button><button class="btn ghost" id="pr">🖨 列印／存 PDF</button><button class="btn ghost" id="dl">⬇ 下載報告</button></div>${embedTip(p.id)}</div>` + reportHTML(p, r);
     window.scrollTo({ top: 0 });
     speak("arale", ar[1]); speakAfter("coach", adv);
     $("#toMap").onclick = () => showMap(); $("#again").onclick = () => play(p);
@@ -477,6 +495,7 @@
   function showFinal() {
     audio.pause();
     view.innerHTML = `<div class="hud"><h2>📑 稽核總結報告</h2><button class="btn ghost" id="back" style="padding:5px 12px">回地圖</button><button class="btn ghost" id="pr" style="padding:5px 12px">🖨 列印／存 PDF</button><button class="btn ghost" id="dl" style="padding:5px 12px">⬇ 下載</button></div>` + finalHTML();
+    view.insertAdjacentHTML("afterbegin", embedTip("final"));
     $("#back").onclick = () => showMap(); $("#pr").onclick = () => printReport(finalHTML()); $("#dl").onclick = () => downloadReport(finalHTML(), "稽核總結報告");
   }
 
@@ -486,6 +505,10 @@
   $("#navCov").onclick = () => { playToken++; showCoverage(); };
   $("#navAll").onclick = () => { playToken++; showFinal(); };
   $("#navSnd").onclick = () => { S.sound = !S.sound; save(); setSound(); };
-  setSound(); chrome(); showTitle();
+  setSound(); chrome();
+  if (bootView === "final") showFinal();
+  else if (bootView && S.results[bootView]) showResult(PROCS.find((p) => p.id === bootView), S.results[bootView]);
+  else if (bootView) showMap("已帶入嵌入頁面的稽核進度。");
+  else showTitle();
   window.Game = { showMap, play, PROCS, state: () => S };
 })();
