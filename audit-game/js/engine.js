@@ -16,6 +16,20 @@
   try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
+  // 受稽人員（玩家）與三位稽核員
+  const CHARS = { fa: { name: "阿發", tag: "資安／IT 工程師（男）" }, hua: { name: "阿花", tag: "資安／IT 工程師（女）" } };
+  const AUDITORS = {
+    nice: { name: "好先生", style: "親切寬鬆", rate: 1.07, minors: 4, desc: "笑咪咪、好溝通，願意聽你補充說明。觀察項目多半只當建議提醒，但該開的缺失還是會開。" },
+    fair: { name: "公正阿直", style: "標準公正", rate: 0.97, minors: 3, desc: "一板一眼，完全照標準與證據判定，不多不少。想知道最標準的判定就選他。" },
+    devil: { name: "大魔王", style: "從嚴認定", rate: 0.9, minors: 2, desc: "眼神銳利、追問到底。證據薄弱的觀察項目會直接開成次要缺失，累計 2 項次要就升級重大。" },
+  };
+  if (!CHARS[S.player.char]) S.player.char = "fa";
+  if (!AUDITORS[S.auditor]) S.auditor = "fair";
+  const ME = () => CHARS[S.player.char];
+  const AUD = (id) => AUDITORS[id || S.auditor] || AUDITORS.fair;
+  // 稽核員風格對等級的調整（公正阿直不調整）
+  function styled(grade) { if (S.auditor === "nice" && grade === "obs") return "ofi"; if (S.auditor === "devil" && grade === "obs") return "minor"; return grade; }
+
   const byId = Object.fromEntries(A.processes.map((p) => [p.id, p]));
   const PROCS = A.plan.map((pl) => Object.assign({ ready: !!byId[pl.id] }, pl, byId[pl.id] || {}));
   const LIC = window.COURSE_LICENSE && window.COURSE_LICENSE.company ? window.COURSE_LICENSE : null;
@@ -29,7 +43,9 @@
     audio.pause();
     const f = VOICE[vkey(who, text)];
     if (!S.sound || !f) return;
-    audio.src = "assets/voice/" + f; audio.play().catch(() => {});
+    audio.src = "assets/voice/" + f;
+    audio.preservesPitch = false; audio.playbackRate = who === "allan" ? AUD().rate : 1;  // who=allan 代表稽核員的台詞
+    audio.play().catch(() => {});
   }
   function setSound() { $("#navSnd").textContent = S.sound ? "🔊" : "🔇"; if (!S.sound) audio.pause(); }
 
@@ -46,9 +62,9 @@
     let verdict = "ok";
     st.findings.forEach((f) => (verdict = worse(verdict, f.grade)));
     const minors = st.findings.filter((f) => f.grade === "minor").length;
-    const escalated = verdict === "minor" && minors >= 3;
+    const escalated = verdict === "minor" && minors >= AUD().minors;
     if (escalated) verdict = "major";
-    const r = { id: st.p.id, verdict, escalated, findings: st.findings, reqs: st.reqs, hints: st.hints, date: new Date().toISOString().slice(0, 10) };
+    const r = { id: st.p.id, verdict, escalated, findings: st.findings, reqs: st.reqs, hints: st.hints, auditor: S.auditor, date: new Date().toISOString().slice(0, 10) };
     S.results[st.p.id] = r; save();
     return r;
   }
@@ -56,23 +72,24 @@
 
   // ---------- 報告 ----------
   function metaRows(rows) { return `<table class="meta">${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</table>`; }
-  function who() { return esc((S.player.name || "受稽代表") + (S.player.org ? `（${S.player.org}）` : "")); }
+  function who() { return esc(ME().name + (S.player.name ? `／${S.player.name}` : "") + (S.player.org ? `（${S.player.org}）` : "")); }
+  const audLine = (r) => `${esc(AUD(r && r.auditor).name)}（主導稽核員｜${esc(AUD(r && r.auditor).style)}）`;
   function reportHTML(p, r) {
     const reqRows = p.covers.map((c) => `<tr><td class="c">${c}</td><td>${esc(A.reqs[c])}</td><td>${chip(r.reqs[c] || "ok")}</td></tr>`).join("");
     const fRows = r.findings.map((f, i) => `<tr><td>${i + 1}</td><td>${chip(f.grade)}</td><td class="c">${esc(f.ref)}<br><small>${esc(A.reqs[f.ref] || "")}</small></td><td>${esc(f.statement)}</td><td>${esc(f.fix || "")}</td></tr>`).join("");
     return `<div class="report">
       <h2>流程面稽核結果報告｜${p.id} ${esc(p.name)}</h2>
       <div class="muted" style="font-size:13px">${esc(A.company.audit)}（模擬演練）</div>
-      ${metaRows([["受稽組織", esc(A.company.name), "受稽單位", esc(p.dept)], ["稽核準則", "ISO/IEC 27701:2025", "稽核日期", r.date], ["稽核員", "Allan Lo（主導稽核員）", "受稽代表", who()]].concat(LIC ? [["授權單位", esc(LIC.company + (LIC.dept ? " " + LIC.dept : "")), "授權編號", esc(LIC.no || "")]] : []))}
+      ${metaRows([["受稽組織", esc(A.company.name), "受稽單位", esc(p.dept)], ["稽核準則", "ISO/IEC 27701:2025", "稽核日期", r.date], ["稽核員", audLine(r), "受稽代表", who()], ["陪同顧問", "Allan Lo", "AI 小助理", "阿拉蕾"]].concat(LIC ? [["授權單位", esc(LIC.company + (LIC.dept ? " " + LIC.dept : "")), "授權編號", esc(LIC.no || "")]] : []))}
       <h3>一、流程面判定</h3>
       <p style="margin:.3em 0">判定結果：${chip(r.verdict)}　${counts(r.findings).map(([g, n]) => `${G[g].label} ${n} 項`).join("、")}</p>
-      ${r.escalated ? `<p style="margin:.3em 0">※ 本流程面累計 3 項以上次要缺失，顯示管理機制有系統性失效，判定升級為重大缺失。</p>` : ""}
+      ${r.escalated ? `<p style="margin:.3em 0">※ 本流程面累計 ${AUD(r.auditor).minors} 項以上次要缺失，顯示管理機制有系統性失效，判定升級為重大缺失。</p>` : ""}
       <p style="margin:.3em 0">後續要求：${FOLLOW[r.verdict]}</p>
       <h3>二、稽核發現</h3>
       ${r.findings.length ? `<div class="tblwrap"><table><tr><th>#</th><th>等級</th><th>條款</th><th>稽核發現（事實與證據）</th><th>矯正方向</th></tr>${fRows}</table></div>` : "<p>本流程面查核之要求事項均符合，無稽核發現。</p>"}
       <h3>三、稽核範圍與各要求事項結果</h3>
       <div class="tblwrap"><table class="cov"><tr><th>編號</th><th>要求事項</th><th>結果</th></tr>${reqRows}</table></div>
-      <div class="sign"><div>受稽代表：${who()}</div><div>稽核員：<img src="assets/img/signature.png" alt="Allan Lo 簽名" style="height:46px;vertical-align:middle"> Allan Lo</div></div>
+      <div class="sign"><div>受稽代表：${who()}</div><div>稽核員：<b>${esc(AUD(r.auditor).name)}</b></div></div>
       <div class="foot">${LIC ? esc(licenseText()) + "<br>" : ""}本報告為稽核模擬遊戲之演練結果，非正式驗證稽核報告。<br>${CREDIT}</div>
     </div>`;
   }
@@ -95,7 +112,7 @@
     return `<div class="report">
       <h2>稽核總結報告</h2>
       <div class="muted" style="font-size:13px">${esc(A.company.audit)}（模擬演練）</div>
-      ${metaRows([["受稽組織", esc(A.company.name), "稽核準則", "ISO/IEC 27701:2025"], ["稽核員", "Allan Lo（主導稽核員）", "受稽代表", who()]])}
+      ${metaRows([["受稽組織", esc(A.company.name), "稽核準則", "ISO/IEC 27701:2025"], ["稽核員", [...new Set(o.done.map((p) => AUD(S.results[p.id].auditor).name))].join("、") || esc(AUD().name), "受稽代表", who()], ["陪同顧問", "Allan Lo", "AI 小助理", "阿拉蕾"]])}
       <h3>一、稽核結論</h3>
       <p style="margin:.3em 0"><span class="chip g-${o.cls}">${o.cls === "none" ? "未完成" : o.cls === "ok" ? "推薦發證" : o.cls === "minor" ? "有條件推薦" : "不推薦發證"}</span>　${o.rec}</p>
       <p style="margin:.3em 0">已稽核 ${o.done.length} / ${PROCS.length} 個流程面；${counts(o.fs).map(([g, n]) => `${G[g].label} ${n} 項`).join("、")}。</p>
@@ -103,7 +120,7 @@
       <div class="tblwrap"><table><tr><th>編號</th><th>流程面</th><th>判定</th><th>發現統計</th><th>日期</th></tr>${rows}</table></div>
       <h3>三、不符合事項彙總（重大與次要缺失）</h3>
       ${fRows ? `<div class="tblwrap"><table><tr><th>#</th><th>流程</th><th>等級</th><th>條款</th><th>稽核發現</th></tr>${fRows}</table></div>` : "<p>無。</p>"}
-      <div class="sign"><div>受稽代表：${who()}</div><div>稽核員：<img src="assets/img/signature.png" alt="Allan Lo 簽名" style="height:46px;vertical-align:middle"> Allan Lo</div></div>
+      <div class="sign"><div>受稽代表：${who()}</div><div>稽核員：<b>${[...new Set(o.done.map((p) => AUD(S.results[p.id].auditor).name))].join("、") || esc(AUD().name)}</b></div></div>
       <div class="foot">${LIC ? esc(licenseText()) + "<br>" : ""}本報告為稽核模擬遊戲之演練結果，非正式驗證稽核報告。<br>${CREDIT}</div>
     </div>`;
   }
@@ -138,10 +155,14 @@
       <div>
         <span class="chip g-ofi">ISO/IEC 27701:2025 現場稽核模擬</span>
         <h1>稽核員來了！<br><span>你準備好了嗎？</span></h1>
-        <p>你是 <b>${esc(A.company.name)}</b> 的受稽代表。主導稽核員 <b>Allan</b> 會走進 13 個辦公室現場，逐一稽核每個流程面；AI 小助理 <b>阿拉蕾</b> 會在旁邊幫腔給提示。你怎麼回答、拿出什麼證據，就決定稽核結果。</p>
+        <p>你是 <b>${esc(A.company.name)}</b> 的受稽代表。稽核員會走進 13 個辦公室現場，逐一稽核每個流程面；顧問 <b>Allan</b> 陪你應戰、事後講評，AI 小助理 <b>阿拉蕾</b> 在旁邊幫腔給提示。你怎麼回答、拿出什麼證據，就決定稽核結果。</p>
         <p class="muted" style="font-size:14px">${esc(A.company.about)}</p>
+        <h3 class="pickh">① 選擇你的角色（受稽人員）</h3>
+        <div class="pick" id="pickChar">${Object.entries(CHARS).map(([k, c]) => `<button class="pcard ${S.player.char === k ? "on" : ""}" data-k="${k}" aria-pressed="${S.player.char === k}"><img src="assets/img/${k}_full.webp" alt="${c.name}"><b>${c.name}</b><small>${c.tag}</small></button>`).join("")}</div>
+        <h3 class="pickh">② 選擇稽核員</h3>
+        <div class="pick" id="pickAud">${Object.entries(AUDITORS).map(([k, c]) => `<button class="pcard ${S.auditor === k ? "on" : ""}" data-k="${k}" aria-pressed="${S.auditor === k}"><img src="assets/img/${k}_full.webp" alt="${c.name}"><b>${c.name}</b><small>${c.style}</small><span>${c.desc}</span></button>`).join("")}</div>
         <div class="form">
-          <label>你的姓名<input id="pn" maxlength="20" value="${esc(S.player.name || "")}" placeholder="例如：王小明"></label>
+          <label>你的姓名（選填）<input id="pn" maxlength="20" value="${esc(S.player.name || "")}" placeholder="顯示在稽核報告上"></label>
           <label>公司／單位（選填）<input id="po" maxlength="40" value="${esc(S.player.org || "")}" placeholder="顯示在稽核報告上"></label>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -151,8 +172,7 @@
       </div>
       <div class="card">
         <div class="cast">
-          <figure><img src="assets/img/allan_smile.webp" alt="Allan 稽核員">稽核員 Allan</figure>
-          <figure><div class="you">🙋</div>受稽方（你）</figure>
+          <figure><img src="assets/img/allan_smile.webp" alt="顧問 Allan">顧問 Allan（陪同講評）</figure>
           <figure class="arale"><img src="assets/img/arale_excited.webp" alt="AI 小助理阿拉蕾">AI 小助理 阿拉蕾</figure>
         </div>
         <h3 style="margin:14px 0 4px">稽核結果怎麼判？</h3>
@@ -163,10 +183,12 @@
           <div>${chip("ofi")}<span>符合要求，但有更好的作法</span></div>
           <div>${chip("ok")}<span>符合要求，而且拿得出客觀證據</span></div>
         </div>
-        <p class="muted" style="font-size:13.5px;margin:.8em 0 0">每個流程面稽核結束會當場判定並產生結果報告。同一流程面累計 3 項次要缺失會升級為重大缺失。</p>
+        <p class="muted" style="font-size:13.5px;margin:.8em 0 0">每個流程面稽核結束會當場判定並產生結果報告。同一流程面累計多項次要缺失會升級為重大缺失（公正阿直 3 項、好先生 4 項、大魔王 2 項）。換稽核員後，之前的結果保留原稽核員的判定。</p>
       </div>
     </section>`;
-    $("#go").onclick = () => { S.player = { name: $("#pn").value.trim(), org: $("#po").value.trim() }; save(); showMap(); };
+    const pick = (sel, set) => $$(sel + " .pcard").forEach((b) => (b.onclick = () => { set(b.dataset.k); save(); $$(sel + " .pcard").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); }));
+    pick("#pickChar", (k) => (S.player.char = k)); pick("#pickAud", (k) => (S.auditor = k));
+    $("#go").onclick = () => { S.player.name = $("#pn").value.trim(); S.player.org = $("#po").value.trim(); save(); showMap(); };
     if (any) $("#reset").onclick = () => { if (confirm("確定清除所有稽核紀錄？")) { S.results = {}; S.at = "meeting"; save(); showTitle(); } };
   }
 
@@ -190,7 +212,7 @@
     const done = PROCS.filter((p) => S.results[p.id]).length;
     const fs = PROCS.flatMap((p) => (S.results[p.id] ? S.results[p.id].findings : []));
     view.innerHTML = `<div class="hud"><h2>🗺️ 稽核地圖｜${esc(A.company.short)}總部</h2><span class="muted">已稽核 ${done} / ${PROCS.length}</span></div>
-      <p class="muted" style="margin:.2em 0 .6em">${msg || "點選一個辦公室，Allan 就會走過去開始稽核該流程面。可以依任何順序進行，也可以重新稽核。"}</p>
+      <p class="muted" style="margin:.2em 0 .6em">${msg || `目前稽核員：${AUD().name}（可回首頁更換）。點選一個辦公室，稽核員就會走過去開始稽核該流程面。` + "可以依任何順序進行，也可以重新稽核。"}</p>
       <div class="tally">${counts(fs).map(([g, n]) => `<span class="chip g-${g}">${G[g].label} ${n}</span>`).join("")}${done === PROCS.length ? ' <button class="btn warm" id="toFinal" style="padding:4px 14px">📑 看總結報告</button>' : ""}</div>
       <div class="mapwrap"><svg class="map" viewBox="0 0 1400 660">
         <rect width="1400" height="660" fill="#dfe6f3"/><rect x="20" y="205" width="1360" height="32" fill="#f3f5fa"/><rect x="20" y="425" width="1360" height="32" fill="#f3f5fa"/>
@@ -222,7 +244,8 @@
     view.innerHTML = `<div class="hud"><h2>${Scenes.ICON[p.room]} ${p.id} ${esc(p.name)}</h2><div class="dots" id="dots">${p.steps.map(() => "<i></i>").join("")}</div><span id="tally"></span><button class="btn ghost" id="quit" style="padding:5px 12px">離開</button></div>
       <div class="stage" id="stage">${Scenes.room(p.room)}
         <div class="scenecap">📍 ${esc(p.dept)}｜你的身分：${esc(p.role || "受稽代表")}</div>
-        <div class="portrait" id="allan"><img src="assets/img/allan_smile.webp" alt="稽核員 Allan"><span class="nm">稽核員 Allan</span></div>
+        <div class="portrait" id="allan"><img src="assets/img/${S.auditor}_face.webp" alt="稽核員 ${AUD().name}"><span class="nm">稽核員 ${AUD().name}</span></div>
+        <div class="mebox" id="me"><img src="assets/img/${S.player.char}_face.webp" alt="${ME().name}"><span class="nm">${ME().name}（你）</span></div>
         <div class="holo" id="arale"><img src="assets/img/arale_talk.webp" alt="AI 小助理 阿拉蕾"><span class="nm">阿拉蕾</span></div>
         <div class="bubble arale" id="hintb" hidden></div>
         <div class="bubble" id="bubble"></div>
@@ -233,15 +256,15 @@
     const alive = () => my === playToken;
     const panel = $("#panel");
 
-    const face = (who, e) => { $("#" + who + " img").src = `assets/img/${who}_${e || (who === "allan" ? "talk" : "talk")}.webp`; };
-    function talk(who, on) { $("#allan").classList.toggle("talk", on && who === "allan"); $("#arale").classList.toggle("talk", on && who === "arale"); }
+    const face = (who, e) => { if (who === "arale") $("#arale img").src = `assets/img/arale_${e || "talk"}.webp`; };  // 稽核員頭像固定
+    function talk(who, on) { $("#allan").classList.toggle("talk", on && who === "allan"); $("#arale").classList.toggle("talk", on && who === "arale"); $("#me").classList.toggle("talk", on && who === "me"); }
     let typing = null;
     function say(who, e, text, wait) {
       return new Promise((res) => {
         const b = $("#bubble"); if (!b) return res();
         if (who !== "me") face(who, e);
         talk(who, true); speak(who, text);
-        const nm = who === "allan" ? "稽核員 Allan" : who === "arale" ? "阿拉蕾" : "你";
+        const nm = who === "allan" ? "稽核員 " + AUD().name : who === "arale" ? "阿拉蕾" : ME().name + "（你）";
         b.innerHTML = `<b class="${who}">${nm}</b><span></span>${wait ? '<i class="more">▼ 點一下繼續</i>' : ""}`;
         const sp = $("span", b); let i = 0; clearInterval(typing);
         const finish = () => { clearInterval(typing); sp.textContent = text; };
@@ -253,6 +276,8 @@
     function hint(text) { const h = $("#hintb"); face("arale", "think"); talk("arale", true); speak("arale", text); h.hidden = false; h.innerHTML = `<b class="arale">阿拉蕾（小聲）</b>${esc(text)}`; h.onclick = () => (h.hidden = true); }
     function tally() { $("#tally").innerHTML = counts(st.findings).filter((x) => x[1]).map(([g, n]) => `<span class="chip g-${g}">${G[g].label} ${n}</span>`).join(" "); }
     function record(step, grade, ref, statement, fix, okRefs) {
+      const base = grade; grade = styled(grade);
+      if (grade !== base) statement += S.auditor === "devil" ? "（稽核員從嚴認定：證據不足以證明符合，開立次要缺失）" : "（稽核員從寬認定：列為建議項目提醒）";
       (step.refs || []).forEach((r) => { if (!okRefs || !okRefs.includes(r)) st.reqs[r] = worse(st.reqs[r], grade === "ok" ? "ok" : grade); });
       if (grade !== "ok") st.findings.push({ grade, ref, statement, fix });
       tally();
@@ -264,23 +289,25 @@
         face("arale", REACT[grade][1]); $("#hintb").hidden = true;
         say("allan", REACT[grade][0], reply || GENERIC[grade]);
         const d = document.createElement("div"); d.className = "feedback " + grade;
-        d.innerHTML = `<p>${chip(grade)}　<b>稽核員 Allan：</b>${esc(reply || GENERIC[grade])}</p>${detail || ""}<div class="acts"><button class="btn" id="next">繼續 ▶</button></div>`;
+        d.innerHTML = `<p>${chip(grade)}　<b>稽核員 ${esc(AUD().name)}：</b>${esc(reply || GENERIC[grade])}</p>${detail || ""}<div class="acts"><button class="btn" id="next">繼續 ▶</button></div>`;
         panel.appendChild(d); $$("button.opt,.item,.orow button,#submit,#askArale", panel).forEach((b) => b !== $("#next") && (b.disabled = true));
         d.scrollIntoView({ behavior: "smooth", block: "nearest" });
         $("#next").onclick = res;
       });
     }
-    const head = (s, extra, ask) => `<h3>${extra || "請回應稽核員"}</h3><div class="askline"><b>🕵️ 稽核員 Allan：</b>${esc(ask || s.ask)}</div>${s.context ? `<div class="ctx">📌 ${esc(s.context)}</div>` : ""}${s.exhibit && s.mode !== "doc" ? exhibit(s.exhibit) : ""}`;
+    const coach = (fix) => `<div class="coach"><img src="assets/img/allan_point.webp" alt=""><div><b>顧問 Allan 講評：</b>${esc(fix)}</div></div>`;
+    const head = (s, extra, ask) => `<h3>${extra || "請回應稽核員"}</h3><div class="askline"><b>🕵️ 稽核員 ${esc(AUD().name)}：</b>${esc(ask || s.ask)}</div>${s.context ? `<div class="ctx">📌 ${esc(s.context)}</div>` : ""}${s.exhibit && s.mode !== "doc" ? exhibit(s.exhibit) : ""}`;
     const exhibit = (x) => `<div class="exhibit"><div class="t">📄 ${esc(x.title)}</div>${x.lines.map((l) => `<div class="l">${esc(l)}</div>`).join("")}</div>`;
     const foot = (submit) => `<div class="acts">${submit ? `<button class="btn" id="submit" disabled>${submit}</button>` : ""}<button class="btn ghost" id="askArale">💡 問阿拉蕾</button></div>`;
     const bindHint = (s) => ($("#askArale").onclick = () => { st.hints++; hint(s.hint); });
     const wrongList = (arr) => (arr.length ? `（未正確判斷：${arr.join("；")}）` : "");
     function countResult(s, wrongTexts, wrongRefs) {
-      const g = levelFor(s.levels, wrongTexts.length);
+      const g0 = levelFor(s.levels, wrongTexts.length), g = styled(g0);
       const refs = wrongRefs.filter((r) => s.refs.includes(r));
       const hit = refs.length ? refs : s.refs;
       if (g === "ok") record(s, "ok");
-      else record(s, g, hit[0], (s.findings[g] || "") + wrongList(wrongTexts), s.fix, s.refs.filter((r) => !hit.includes(r)));
+      else record(s, g0, hit[0], (s.findings[g0] || "") + wrongList(wrongTexts), s.fix, s.refs.filter((r) => !hit.includes(r)));
+      s._g0 = g0;
       return g;
     }
 
@@ -295,7 +322,7 @@
             const o = opts[+b.dataset.i]; b.classList.add("sel"); $$(".opt", panel).forEach((x) => (x.disabled = true));
             if (o.followup) { await say("me", null, o.text); await sleep(500); if (!alive()) return; await say("allan", "think", o.followup.ask); render(o.followup, true); return; }
             record(s, o.grade, o.ref || s.refs[0], o.finding, o.fix, s.refs.filter((r) => r !== (o.ref || s.refs[0])));
-            await feedback(o.grade, o.reply, o.grade !== "ok" ? `<p><b>稽核發現：</b>${esc(o.finding)}</p><p><b>矯正方向：</b>${esc(o.fix)}</p>` : "");
+            await feedback(styled(o.grade), o.reply, o.grade !== "ok" ? `<p><b>稽核發現：</b>${esc(o.finding)}</p>${coach(o.fix)}` : "");
             res();
           }));
         };
@@ -317,7 +344,7 @@
             b.classList.add(ok ? "right" : "wrong"); $("span:last-child", b).insertAdjacentHTML("beforeend", `<span class="why">${ok ? "✔" : "✘"} ${it.correct ? "應勾選" : "不應勾選"}：${esc(it.why)}</span>`);
             if (!ok) { wrong.push(it.text); if (it.ref) wrefs.push(it.ref); } });
           const g = countResult(s, wrong, wrefs);
-          await feedback(g, null, g !== "ok" ? `<p><b>稽核發現：</b>${esc(s.findings[g])}</p><p><b>矯正方向：</b>${esc(s.fix)}</p>` : ""); res();
+          await feedback(g, null, g !== "ok" ? `<p><b>稽核發現：</b>${esc(s.findings[s._g0])}</p>${coach(s.fix)}` : ""); res();
         };
       });
     }
@@ -348,7 +375,7 @@
           $$(".bucket .item", panel).forEach((el) => { const it = items.find((x) => x.i === +el.dataset.i), ok = place[it.i] === it.bucket; el.classList.add(ok ? "right" : "wrong"); el.draggable = false;
             el.insertAdjacentHTML("beforeend", `<small>${ok ? "✔" : "✘ 應為「" + esc(lab[it.bucket]) + "」"}：${esc(it.why)}</small>`); if (!ok) { wrong.push(it.text); if (it.ref) wrefs.push(it.ref); } });
           const g = countResult(s, wrong, wrefs);
-          await feedback(g, null, g !== "ok" ? `<p><b>稽核發現：</b>${esc(s.findings[g])}</p><p><b>矯正方向：</b>${esc(s.fix)}</p>` : ""); res();
+          await feedback(g, null, g !== "ok" ? `<p><b>稽核發現：</b>${esc(s.findings[s._g0])}</p>${coach(s.fix)}` : ""); res();
         };
       });
     }
@@ -366,7 +393,7 @@
         $("#submit").onclick = async () => {
           const wrong = []; $$(".orow", panel).forEach((r, k) => { const ok = cur[k] === k; r.classList.add(ok ? "right" : "wrong"); r.draggable = false; if (!ok) wrong.push(s.items[cur[k]]); });
           const g = countResult(s, wrong, []);
-          await feedback(g, null, `<p><b>正確順序：</b></p><ol style="margin:.2em 0">${s.items.map((t) => `<li>${esc(t)}</li>`).join("")}</ol><p>${esc(s.why)}</p>` + (g !== "ok" ? `<p><b>稽核發現：</b>${esc(s.findings[g])}</p><p><b>矯正方向：</b>${esc(s.fix)}</p>` : "")); res();
+          await feedback(g, null, `<p><b>正確順序：</b></p><ol style="margin:.2em 0">${s.items.map((t) => `<li>${esc(t)}</li>`).join("")}</ol><p>${esc(s.why)}</p>` + (g !== "ok" ? `<p><b>稽核發現：</b>${esc(s.findings[s._g0])}</p>${coach(s.fix)}` : "")); res();
         };
       });
     }
@@ -388,7 +415,7 @@
             if (!ok) { wrong.push(sp.label + (sp.issue ? "（未發現問題）" : "（誤判為有問題）")); if (sp.ref) wrefs.push(sp.ref); } });
           $("#look").hidden = true; $$(".spot", panel).forEach((e) => (e.onclick = null));
           const g = countResult(s, wrong, wrefs);
-          await feedback(g, null, detail + "</ul>" + (g !== "ok" ? `<p><b>稽核發現：</b>${esc(s.findings[g])}</p><p><b>矯正方向：</b>${esc(s.fix)}</p>` : "")); res();
+          await feedback(g, null, detail + "</ul>" + (g !== "ok" ? `<p><b>稽核發現：</b>${esc(s.findings[s._g0])}</p>${coach(s.fix)}` : "")); res();
         };
       });
     }
@@ -414,9 +441,10 @@
   function showResult(p, r) {
     const v = r.verdict;
     const line = { ok: "漂亮！這個流程面沒有任何稽核發現。", ofi: "符合要求，稽核員另外給了改善建議。", obs: "沒有不符合，但有觀察項目要留意。", minor: "有次要缺失，需要提出矯正措施。", major: "出現重大缺失，這個流程面需要矯正後複查。" }[v];
-    const ar = { ok: ["excited", "太強了吧！全部過關，Allan 老師都挑不出毛病！"], ofi: ["thumb", "過關！建議項目記下來，下次就更完美了。"], obs: ["think", "還行還行，觀察項目要趕快補強，不然下次會變缺失喔。"], minor: ["surprised", "哎呀，被開缺失了。沒關係，照矯正方向補起來就好！"], major: ["sad", "嗚…重大缺失。先看報告找出根本原因，再挑戰一次吧！"] }[v];
+    const ar = { ok: ["excited", "太強了吧！全部過關，稽核員都挑不出毛病！"], ofi: ["thumb", "過關！建議項目記下來，下次就更完美了。"], obs: ["think", "還行還行，觀察項目要趕快補強，不然下次會變缺失喔。"], minor: ["surprised", "哎呀，被開缺失了。沒關係，照矯正方向補起來就好！"], major: ["sad", "嗚…重大缺失。先看報告找出根本原因，再挑戰一次吧！"] }[v];
     view.innerHTML = `<div class="card verdict"><div class="muted">${p.id} ${esc(p.name)}｜流程面稽核結果</div><div class="stamp" style="color:${G[v].color}">${G[v].label}</div><p style="margin:.6em 0 .2em;font-weight:700">${line}</p>
       <p class="muted" style="margin:0"><img src="assets/img/arale_${ar[0]}.webp" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:top;vertical-align:middle;border:2px solid var(--cyan)"> 阿拉蕾：${ar[1]}</p>
+      <p class="muted" style="margin:.4em 0 0"><img src="assets/img/allan_smile.webp" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:top;vertical-align:middle;border:2px solid var(--accent)"> 顧問 Allan：${{ ok: "證據都到位，維持下去。記得把這次準備的資料留存，下次稽核照樣拿得出來。", ofi: "建議項目不用急著全做，評估效益後挑重要的排進改善計畫。", obs: "觀察項目先處理，補上紀錄和證據，別讓它在下次稽核變成缺失。", minor: "次要缺失要做根因分析，不要只改表面。看下面報告的矯正方向，一項一項補起來。", major: "先別慌。重大缺失代表制度有洞，照報告逐項找根本原因、訂矯正計畫，補好再來複查。" }[v]}</p>
       <div class="acts" style="justify-content:center"><button class="btn" id="toMap">🗺️ 回稽核地圖</button><button class="btn ghost" id="again">↺ 重新稽核此流程</button><button class="btn ghost" id="pr">🖨 列印／存 PDF</button><button class="btn ghost" id="dl">⬇ 下載報告</button></div></div>` + reportHTML(p, r);
     window.scrollTo({ top: 0 });
     speak("arale", ar[1]);

@@ -169,7 +169,7 @@ button{font:inherit;cursor:pointer}
 
 /* ---------- 判定與報告 ---------- */
 .verdict{text-align:center;padding:10px 0 4px}
-.stamp{display:block;width:max-content;max-width:90%;margin:18px auto 20px;border:6px double currentColor;border-radius:14px;padding:6px 26px;font-size:clamp(26px,5vw,44px);font-weight:900;letter-spacing:.12em;transform:rotate(-6deg);animation:stamp .55s cubic-bezier(.2,1.6,.4,1) both}
+.stamp{display:block;width:max-content;max-width:90%;margin:30px auto 34px;border:6px double currentColor;border-radius:14px;padding:6px 26px;font-size:clamp(26px,5vw,44px);font-weight:900;letter-spacing:.12em;transform:rotate(-6deg);animation:stamp .55s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes stamp{from{transform:scale(3) rotate(-25deg);opacity:0}to{transform:scale(1) rotate(-6deg);opacity:1}}
 .report{background:#fff;color:#1b2340;border:1px solid #c5ccda;border-radius:12px;padding:20px 22px;margin-top:14px}
 .report h2{margin:0 0 4px;font-size:21px;color:#1e2761}
@@ -194,3 +194,21 @@ button{font:inherit;cursor:pointer}
 .report td.c{min-width:118px}
 .report td.c small{font-weight:400;color:#5b6478;white-space:normal;display:block;line-height:1.35}
 .cov td.c{min-width:0}
+/* 角色選擇 */
+.pickh{font-size:16px;margin:14px 0 6px}
+.pick{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.pcard{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--surface);color:var(--ink);border:3px solid var(--line);border-radius:14px;padding:8px;text-align:center;transition:transform .15s,border-color .15s}
+.pcard img{width:100%;max-width:150px;aspect-ratio:5/6;object-fit:cover;object-position:top;border-radius:10px;background:#fdf5e2}
+.pcard b{font-size:17px}.pcard small{color:var(--muted);font-weight:700}.pcard span{font-size:12.5px;color:var(--muted);line-height:1.45}
+.pcard:hover{transform:translateY(-3px)}
+.pcard.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}
+.pcard.on b::after{content:" ✓";color:var(--accent)}
+/* 玩家頭像與顧問講評 */
+.mebox{position:absolute;right:1.6%;bottom:3%;width:12.5%;z-index:3;filter:saturate(.75) brightness(.95);transition:transform .3s,filter .3s}
+.mebox img{display:block;width:100%;aspect-ratio:1;object-fit:cover;object-position:top;border-radius:1.6cqw;background:#fdf5e2;border:.45cqw solid #b9f5c8;box-shadow:0 .6cqw 1.6cqw rgba(0,0,0,.3)}
+.mebox .nm{position:absolute;left:50%;bottom:-.9cqw;transform:translateX(-50%);background:#1f7a46;color:#fff;font-weight:800;font-size:max(10px,1.2cqw);padding:.1cqw 1cqw;border-radius:99px;white-space:nowrap}
+.mebox.talk{filter:none;transform:translateY(-1cqw) scale(1.05)}
+.portrait img{background:#fdf5e2}
+.coach{display:flex;gap:10px;align-items:flex-start;background:color-mix(in srgb,var(--accent) 14%,var(--surface));border-radius:10px;padding:8px 12px;margin-top:8px}
+.coach img{width:46px;height:46px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid var(--accent);background:#fff;flex:none}
+@media(max-width:640px){.mebox{width:17%}.bubble{right:21%}}
