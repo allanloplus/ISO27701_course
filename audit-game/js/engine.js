@@ -42,8 +42,18 @@
   // 稽核員風格對等級的調整（公正阿直不調整）
   function styled(grade) { if (S.auditor === "nice" && grade === "obs") return "ofi"; if (S.auditor === "devil" && grade === "obs") return "minor"; return grade; }
 
-  const byId = Object.fromEntries(A.processes.map((p) => [p.id, p]));
-  const PROCS = A.plan.map((pl) => Object.assign({ ready: !!byId[pl.id] }, pl, byId[pl.id] || {}));
+  // 各流程面的題目按需載入（進入該辦公室時才下載），開始畫面只需要目錄
+  const PROCS = A.plan.map((pl) => Object.assign({ ready: true }, pl));
+  const addScript = (src) => new Promise((res, rej) => { const el = document.createElement("script"); el.src = src; el.onload = res; el.onerror = rej; document.head.appendChild(el); });
+  async function loadProc(p) {
+    if (p.steps) return p;
+    let d = A.processes.find((x) => x.id === p.id);
+    if (!d) { await addScript("js/data/" + p.id.toLowerCase() + ".js"); d = A.processes.find((x) => x.id === p.id); }
+    if (!d) throw new Error("no data");
+    return Object.assign(p, d);
+  }
+  // 報告簽章用的內嵌頭像較大，延後到背景載入
+  setTimeout(() => { if (!A.faces) addScript("js/data/cast.js").catch(() => {}); }, 2500);
   const LIC = window.COURSE_LICENSE && window.COURSE_LICENSE.company ? window.COURSE_LICENSE : null;
   const CREDIT = "教材規劃製作：Allan Lo顧問（http://www.123hi.org）｜Copyright © 2026 Allan Lo. All rights reserved.";
 
@@ -264,6 +274,10 @@
   // ---------- 稽核現場 ----------
   let playToken = 0;
   async function play(p) {
+    if (!p.steps) {
+      view.innerHTML = `<div class="card" style="text-align:center;padding:40px">⏳ 正在前往 ${esc(p.dept)}…</div>`;
+      try { await loadProc(p); } catch (e) { view.innerHTML = `<div class="card" style="text-align:center;padding:40px">題目載入失敗，請檢查網路後 <a href="#" onclick="location.reload();return false">重新整理</a>。</div>`; return; }
+    }
     const my = ++playToken;
     const st = { p, findings: [], reqs: {}, hints: 0 };
     p.covers.forEach((c) => (st.reqs[c] = "ok"));

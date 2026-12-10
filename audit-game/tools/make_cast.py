@@ -16,7 +16,7 @@ SPEC = [  # id, 頭像裁切框, 全身裁切框
 for (cid, face, full), src in zip(SPEC, sys.argv[1:6]):
     im = Image.open(src).convert("RGB")
     f = im.crop(face); f.thumbnail((360, 360), Image.LANCZOS); f.save(os.path.join(OUT, cid + "_face.webp"), quality=84)
-    b = im.crop(full); b.thumbnail((520, 620), Image.LANCZOS); b.save(os.path.join(OUT, cid + "_full.webp"), quality=84)
+    b = im.crop(full); b.thumbnail((300, 360), Image.LANCZOS); b.save(os.path.join(OUT, cid + "_full.webp"), quality=84)
 # 稽核員與受稽人員頭像另存一份內嵌版（報告簽章欄用，下載或列印的報告也能顯示）
 import base64, io, json
 faces = {}
