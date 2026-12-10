@@ -212,3 +212,8 @@ button{font:inherit;cursor:pointer}
 .coach{display:flex;gap:10px;align-items:flex-start;background:color-mix(in srgb,var(--accent) 14%,var(--surface));border-radius:10px;padding:8px 12px;margin-top:8px}
 .coach img{width:46px;height:46px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid var(--accent);background:#fff;flex:none}
 @media(max-width:640px){.mebox{width:17%}.bubble{right:21%}}
+/* 報告簽章欄：稽核員圖像 */
+.report .sign{align-items:flex-end}
+.sealrow{display:flex;align-items:flex-end;gap:10px}
+.seal{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+.seal img{width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px double #c8323c;transform:rotate(-4deg);-webkit-print-color-adjust:exact;print-color-adjust:exact}

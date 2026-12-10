@@ -79,6 +79,8 @@
   // ---------- 報告 ----------
   function metaRows(rows) { return `<table class="meta">${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</table>`; }
   function who() { return esc(ME().name + (S.player.name ? `／${S.player.name}` : "") + (S.player.org ? `（${S.player.org}）` : "")); }
+  // 報告簽章欄：以稽核員圖像代替簽章
+  const seal = (ids) => ids.map((id) => `<span class="seal"><img src="${(A.faces || {})[id] || `assets/img/${id}_face.webp`}" alt="稽核員 ${esc(AUD(id).name)}"><b>${esc(AUD(id).name)}</b></span>`).join("");
   const audLine = (r) => `${esc(AUD(r && r.auditor).name)}（主導稽核員｜${esc(AUD(r && r.auditor).style)}）`;
   function reportHTML(p, r) {
     const reqRows = p.covers.map((c) => `<tr><td class="c">${c}</td><td>${esc(A.reqs[c])}</td><td>${chip(r.reqs[c] || "ok")}</td></tr>`).join("");
@@ -95,7 +97,7 @@
       ${r.findings.length ? `<div class="tblwrap"><table><tr><th>#</th><th>等級</th><th>條款</th><th>稽核發現（事實與證據）</th><th>矯正方向</th></tr>${fRows}</table></div>` : "<p>本流程面查核之要求事項均符合，無稽核發現。</p>"}
       <h3>三、稽核範圍與各要求事項結果</h3>
       <div class="tblwrap"><table class="cov"><tr><th>編號</th><th>要求事項</th><th>結果</th></tr>${reqRows}</table></div>
-      <div class="sign"><div>受稽代表：${who()}</div><div>稽核員：<b>${esc(AUD(r.auditor).name)}</b></div></div>
+      <div class="sign"><div>受稽代表：${who()}</div><div class="sealrow">稽核員：${seal([AUDITORS[r.auditor] ? r.auditor : S.auditor])}</div></div>
       <div class="foot">${LIC ? esc(licenseText()) + "<br>" : ""}本報告為稽核模擬遊戲之演練結果，非正式驗證稽核報告。<br>${CREDIT}</div>
     </div>`;
   }
@@ -126,13 +128,13 @@
       <div class="tblwrap"><table><tr><th>編號</th><th>流程面</th><th>判定</th><th>發現統計</th><th>日期</th></tr>${rows}</table></div>
       <h3>三、不符合事項彙總（重大與次要缺失）</h3>
       ${fRows ? `<div class="tblwrap"><table><tr><th>#</th><th>流程</th><th>等級</th><th>條款</th><th>稽核發現</th></tr>${fRows}</table></div>` : "<p>無。</p>"}
-      <div class="sign"><div>受稽代表：${who()}</div><div>稽核員：<b>${[...new Set(o.done.map((p) => AUD(S.results[p.id].auditor).name))].join("、") || esc(AUD().name)}</b></div></div>
+      <div class="sign"><div>受稽代表：${who()}</div><div class="sealrow">稽核員：${seal(o.done.length ? [...new Set(o.done.map((p) => (AUDITORS[S.results[p.id].auditor] ? S.results[p.id].auditor : "fair")))] : [S.auditor])}</div></div>
       <div class="foot">${LIC ? esc(licenseText()) + "<br>" : ""}本報告為稽核模擬遊戲之演練結果，非正式驗證稽核報告。<br>${CREDIT}</div>
     </div>`;
   }
   function printReport(html) { $("#printArea").innerHTML = html; setTimeout(() => window.print(), 150); }
   function downloadReport(html, name) {
-    const css = "body{font-family:'Microsoft JhengHei','PingFang TC',sans-serif;color:#1b2340;max-width:900px;margin:20px auto;padding:0 16px;line-height:1.6}h2{color:#1e2761;margin:0}h3{color:#1e2761;border-bottom:2px solid #e3e8f3}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #d5dbea;padding:6px 8px;vertical-align:top;text-align:left}th,.meta td:nth-child(odd){background:#eef1f8}.chip{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:800;color:#fff}.g-ok{background:#1f9d55}.g-ofi{background:#2b7bd7}.g-obs{background:#c98a00}.g-minor{background:#e2681c}.g-major{background:#c8323c}.g-none{background:#8f9bb3}.sign{display:flex;justify-content:space-between;margin-top:16px}.sign img{display:none}.foot,.muted{font-size:12px;color:#5b6478}.foot{text-align:center;margin-top:12px}";
+    const css = "body{font-family:'Microsoft JhengHei','PingFang TC',sans-serif;color:#1b2340;max-width:900px;margin:20px auto;padding:0 16px;line-height:1.6}h2{color:#1e2761;margin:0}h3{color:#1e2761;border-bottom:2px solid #e3e8f3}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #d5dbea;padding:6px 8px;vertical-align:top;text-align:left}th,.meta td:nth-child(odd){background:#eef1f8}.chip{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:800;color:#fff}.g-ok{background:#1f9d55}.g-ofi{background:#2b7bd7}.g-obs{background:#c98a00}.g-minor{background:#e2681c}.g-major{background:#c8323c}.g-none{background:#8f9bb3}.sign{display:flex;justify-content:space-between;margin-top:16px}.sign{align-items:flex-end}.sealrow{display:flex;align-items:flex-end;gap:10px}.seal{display:inline-flex;flex-direction:column;align-items:center;gap:2px}.seal img{width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px double #c8323c}.foot,.muted{font-size:12px;color:#5b6478}.foot{text-align:center;margin-top:12px}";
     const blob = new Blob([`<!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8"><title>${esc(name)}</title><style>${css}</style>${html}</html>`], { type: "text/html" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name + ".html"; document.body.appendChild(a); a.click(); a.remove();
   }
