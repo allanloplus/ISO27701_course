@@ -1,6 +1,6 @@
 # ISO/IEC 27701:2025 隱私資訊管理系統（PIMS）完整課程
 
-講師：**Allan**（ISMS／PIMS 輔導顧問、驗證機構稽核員）｜助教：**阿拉蕾**
+講師：**Allan**（ISMS／PIMS 輔導顧問）｜助教：**阿拉蕾**
 
 教材規劃製作：Allan Lo顧問 (http://www.123hi.org)，2026年10月  
 Copyright © 2026 Allan Lo. All rights reserved.
