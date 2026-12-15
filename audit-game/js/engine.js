@@ -59,13 +59,19 @@
 
   // ---------- 語音（有預先產生的語音檔才播放） ----------
   const VOICE = A.voice || {};
+  // Allan 顧問（coach）的台詞：預設用 Allan 本人聲音（assets/voice_allan），可切回系統語音（雲哲，assets/voice）；網址 ?v=yunjhe 直接用雲哲
+  const VOICE_ALLAN = A.voiceAllan || {};
+  const HAS_ALLAN = Object.keys(VOICE_ALLAN).length > 0;
+  const qv = new URLSearchParams(location.search).get("v");
+  if (qv === "yunjhe" || qv === "allan") S.coachVoice = qv;
   const vkey = (who, text) => { let h = 2166136261; const s = who + "|" + text; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
   const audio = new Audio();
   function speak(who, text) {
     audio.pause(); audio.onended = null;
-    const f = VOICE[vkey(who, text)];
+    const k = vkey(who, text), mine = who === "coach" && S.coachVoice !== "yunjhe" && VOICE_ALLAN[k];
+    const f = mine || VOICE[k];
     if (!S.sound || !f) return;
-    audio.src = "assets/voice/" + f;
+    audio.src = (mine ? "assets/voice_allan/" : "assets/voice/") + f;
     audio.preservesPitch = false; audio.playbackRate = who === "allan" ? AUD().rate : 1;  // who=allan 代表稽核員的台詞
     audio.play().catch(() => {});
   }
@@ -76,6 +82,14 @@
     audio.onended = () => speak(who, text);
   }
   function setSound() { $("#navSnd").textContent = S.sound ? "🔊" : "🔇"; if (!S.sound) audio.pause(); }
+  function setCoachVoice() {
+    const b = $("#navVoice");
+    if (!b) return;
+    b.hidden = !HAS_ALLAN;
+    const yj = S.coachVoice === "yunjhe";
+    b.textContent = yj ? "🎙️ Allan：系統語音 ⇄" : "🎙️ Allan：本人聲音 ⇄";
+    b.title = yj ? "目前 Allan 顧問用系統語音（雲哲），按一下換成 Allan 本人聲音" : "目前 Allan 顧問用本人聲音，按一下換成系統語音（雲哲）";
+  }
 
   // ---------- 判定 ----------
   function levelFor(levels, errors) { let g = "ok"; for (const k of ["ofi", "obs", "minor", "major"]) if (levels[k] != null && errors >= levels[k]) g = k; return g; }
@@ -526,6 +540,8 @@
   $("#navCov").onclick = () => { playToken++; showCoverage(); };
   $("#navAll").onclick = () => { playToken++; showFinal(); };
   $("#navSnd").onclick = () => { S.sound = !S.sound; save(); setSound(); };
+  if ($("#navVoice")) $("#navVoice").onclick = () => { S.coachVoice = S.coachVoice === "yunjhe" ? "allan" : "yunjhe"; save(); setCoachVoice(); audio.pause(); };
+  setCoachVoice();
   setSound(); chrome();
   if (bootView === "final") showFinal();
   else if (bootView && S.results[bootView]) showResult(PROCS.find((p) => p.id === bootView), S.results[bootView]);

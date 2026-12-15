@@ -79,10 +79,12 @@ audit-game/
   js/scenes.js          13 個辦公室場景與物件（SVG 繪製）
   js/data/core.js       情境、判定等級、要求事項目錄、13 個流程面與涵蓋範圍
   js/data/p01.js–p13.js 各流程面的題目內容
-  js/data/voice.js      語音對照表（自動產生）
+  js/data/voice.js      語音對照表（自動產生，系統語音）
+  js/data/voice_allan.js  Allan 顧問本人聲音對照表（allan-voice-tools 產生）
   js/license.js         授權資訊（公開版為 null）
   assets/img/           人物圖（阿發、阿花、三位稽核員、顧問 Allan、阿拉蕾表情）
-  assets/voice/         語音檔（每句一個小檔，點了才載入）
+  assets/voice/         語音檔（系統語音，每句一個小檔，點了才載入）
+  assets/voice_allan/   Allan 顧問的本人聲音（每句一個小檔）
   tools/validate.js     內容檢查：格式＋103 項要求事項是否都有題目涵蓋
   tools/playtest.js     自動試玩測試（全答對／全答錯各跑一遍）
   tools/build_voice.py  產生語音（只補缺少的）
@@ -104,3 +106,4 @@ python3 audit-game/tools/build_voice.py      # 補產生有變動的語音（需
 - 題目與判定依 ISO/IEC 27701:2025 編寫；條文以英文原文為唯一詮釋依據。附錄 B 指引（宜）不作為開立缺失的依據。
 - 情境中的公司、人物、案號、日期、契約條款與內部程序規定皆為虛構；台灣個資法僅作概括提及，法定時限與條號請以最新法令為準。
 - 報告為模擬演練結果，非正式驗證稽核報告。
+- 語音：Allan 顧問預設用 **Allan 本人聲音**（`assets/voice_allan/`），上方「🎙️ Allan：本人聲音 ⇄」可切換成系統語音（雲哲），或網址加 `?v=yunjhe`。稽核員與阿拉蕾仍用系統語音。修改顧問講評的台詞後，該句會自動改用系統語音，直到用 allan-voice-tools 重新生成。
