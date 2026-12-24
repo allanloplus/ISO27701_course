@@ -114,6 +114,7 @@
       <span class="t" id="pos">0 / 0</span>
       <select id="rate" title="播放速度"><option value="0.9">0.9x</option><option value="1" selected>1.0x</option><option value="1.15">1.15x</option><option value="1.3">1.3x</option><option value="1.5">1.5x</option></select>
       <button id="bSub" title="字幕開關">字幕：開</button>
+      <button id="bVoice" hidden></button>
       <label style="font-size:13px" class="muted"><input type="checkbox" id="autoNext"> 自動播下一章</label>
     </div>
     <details class="trans card" style="margin-top:12px"><summary>📝 本章逐字稿</summary><div id="trans"></div></details>
@@ -123,6 +124,7 @@
 <script src="assets/license.js"></script>
 <script src="assets/common.js"></script>
 <script src="data/catalog.js"></script>
+<script src="data/voice_allan.js"></script>
 <script>
 Course.topbar("video");
 const {esc, fmt, store} = Course;
@@ -132,6 +134,13 @@ const NAME = {allan:"Allan 講師", arale:"阿拉蕾"};
 let ch = null, flat = [], idx = 0, playing = false, token = 0, subOn = store.get("subOn", true);
 const audio = new Audio(); audio.preload = "auto";
 const pre = new Map();
+// Allan 的台詞：預設用本人聲音（audio_allan/，清單 data/voice_allan.js），可切回系統語音（雲哲，audio/）；網址 ?v=yunjhe 直接用雲哲
+const MINE = window.VOICE_ALLAN || {};
+const qv = new URLSearchParams(location.search).get("v");
+let allanVoice = qv === "yunjhe" || qv === "allan" ? qv : store.get("allanVoice", "allan");
+const isMine = ln => allanVoice !== "yunjhe" && !!MINE[ln.a];
+const srcOf = ln => isMine(ln) ? ln.a.replace("audio/", "audio_allan/") : ln.a;
+const durOf = ln => (isMine(ln) ? MINE[ln.a] : ln.d) || ln.text.length*0.24;
 let rate = +store.get("rate", 1); $("rate").value = String(rate);
 $("autoNext").checked = !!store.get("autoNext", false);
 
@@ -149,7 +158,7 @@ async function openChapter(id, autoplay){
   flat = [];
   (ch.video.scenes||[]).forEach((sc,si)=>sc.lines.forEach((ln,li)=>flat.push({si,li,ln,last: li===sc.lines.length-1})));
   idx = 0;
-  const total = flat.reduce((a,f)=>a+(f.ln.d||f.ln.text.length*0.24),0);
+  const total = flat.reduce((a,f)=>a+durOf(f.ln),0);
   $("ovInfo").textContent = `${ch.video.scenes.length} 個場景・約 ${Math.max(1,Math.round(total/60))} 分鐘・點一下開始`;
   $("slist").innerHTML = ch.video.scenes.map((sc,si)=>`<li><button data-si="${si}">${si+1}. ${esc(sc.slide.title)}${sc.quiz?" <small>✍️小問答</small>":""}</button></li>`).join("");
   $("trans").innerHTML = ch.video.scenes.map((sc,si)=>`<h4>${si+1}. ${esc(sc.slide.title)}</h4>`+sc.lines.map(l=>`<p><b>${NAME[l.who]}：</b>${fmt(l.text)}</p>`).join("")).join("");
@@ -162,7 +171,7 @@ async function openChapter(id, autoplay){
 
 function warm(from){
   for (let k=from;k<from+3&&k<flat.length;k++){
-    const a = flat[k].ln.a; if (!a || pre.has(a)) continue;
+    const a = srcOf(flat[k].ln); if (!a || pre.has(a)) continue;
     const x = new Audio(); x.preload = "auto"; x.src = a; pre.set(a, x);
     if (pre.size > 8) pre.delete(pre.keys().next().value);
   }
@@ -214,12 +223,19 @@ function playAudio(src){
   });
 }
 
+// 本人聲音檔載入失敗時，改播同一句的雲哲版
+async function playLine(ln, my){
+  const src = srcOf(ln);
+  try { await playAudio(src); }
+  catch(e){ if (my!==token || src===ln.a) throw e; await playAudio(ln.a); }
+}
+
 async function loop(){
   const my = ++token;
   while (playing && my===token && idx < flat.length){
     const f = flat[idx];
     showLine(idx); warm(idx+1);
-    try { if (f.ln.a) await playAudio(f.ln.a); else await speakFallback(f.ln.text, f.ln.who, my); }
+    try { if (f.ln.a) await playLine(f.ln, my); else await speakFallback(f.ln.text, f.ln.who, my); }
     catch(e){ if (my!==token) return; await speakFallback(f.ln.text, f.ln.who, my); }
     if (my!==token || !playing) return;
     await new Promise(r=>setTimeout(r, 250));
@@ -274,6 +290,15 @@ $("prog").onclick = e=>{ const r=$("prog").getBoundingClientRect(); jump(Math.fl
 $("rate").onchange = ()=>{ rate = +$("rate").value; audio.playbackRate = rate; store.set("rate", rate); };
 $("bSub").onclick = ()=>{ subOn = !subOn; store.set("subOn", subOn); $("bSub").textContent = "字幕：" + (subOn?"開":"關"); $("sub").classList.toggle("off", !subOn); };
 $("bSub").textContent = "字幕：" + (subOn?"開":"關");
+function setVoiceBtn(){
+  const yj = allanVoice === "yunjhe", b = $("bVoice");
+  b.hidden = !Object.keys(MINE).length;
+  b.textContent = yj ? "🎙️ Allan：系統語音 ⇄" : "🎙️ Allan：本人聲音 ⇄";
+  b.title = yj ? "目前 Allan 用系統語音（雲哲），按一下換成本人聲音" : "目前 Allan 用本人聲音，按一下換成系統語音（雲哲）";
+}
+$("bVoice").onclick = ()=>{ allanVoice = allanVoice === "yunjhe" ? "allan" : "yunjhe"; store.set("allanVoice", allanVoice); setVoiceBtn();
+  const was = playing; if (was) pause(); if (ch) warm(idx); if (was) start(); };  // 播放中切換：這一句用新的聲音重播
+setVoiceBtn();
 $("autoNext").onchange = ()=> store.set("autoNext", $("autoNext").checked);
 $("chsel").onchange = ()=> openChapter($("chsel").value, false);
 document.addEventListener("keydown", e=>{
